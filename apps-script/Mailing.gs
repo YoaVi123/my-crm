@@ -19,7 +19,7 @@
 var MAIL_CFG = {
   SENDER_NAME: "Alpha Logistics | אלפא לוגיסטיקה",
   REPLY_TO: "hello@alpha-lg.com",          // replies from customers go here
-  FROM_ALIAS: "",                          // optional "send mail as" alias of this mailbox, e.g. "news@alpha-lg.com"
+  FROM_ALIAS: "hello@alpha-lg.com",        // "send mail as" alias of this mailbox (sent via the Gmail API service); "" = send as the mailbox itself
   FOOTER_LINES: [
     "אלפא לוגיסטיקה בע\"מ",
     "לבירורים: hello@alpha-lg.com"
@@ -598,15 +598,33 @@ function sampleContact_(email) {
 function sendOne_(camp, contact) {
   var r = renderEmail_(camp, contact);
   var to = normEmail_(contact.email), subject = renderSubject_(camp);
-  if (MAIL_CFG.FROM_ALIAS) {
-    var gopts = { htmlBody: r.html, name: MAIL_CFG.SENDER_NAME, from: MAIL_CFG.FROM_ALIAS };
-    if (MAIL_CFG.REPLY_TO) gopts.replyTo = MAIL_CFG.REPLY_TO;
-    GmailApp.sendEmail(to, subject, r.plain, gopts);
-    return;
-  }
+  if (MAIL_CFG.FROM_ALIAS) { sendRawViaGmailApi_(to, subject, r); return; }
   var opts = { to: to, subject: subject, body: r.plain, htmlBody: r.html, name: MAIL_CFG.SENDER_NAME };
   if (MAIL_CFG.REPLY_TO) opts.replyTo = MAIL_CFG.REPLY_TO;
   MailApp.sendEmail(opts);
+}
+
+// Sends from the alias through the Gmail API (Services > Gmail API must be on).
+// GmailApp.sendEmail breaks emoji in the subject; a hand-built MIME message
+// with UTF-8 encoded headers keeps them intact.
+function sendRawViaGmailApi_(to, subject, r) {
+  function hdr(t) { return "=?UTF-8?B?" + Utilities.base64Encode(t, Utilities.Charset.UTF_8) + "?="; }
+  function body64(t) { return Utilities.base64Encode(t, Utilities.Charset.UTF_8).replace(/(.{76})/g, "$1\r\n"); }
+  var b = "alpha_" + Utilities.getUuid().replace(/-/g, "");
+  var lines = [
+    "From: " + hdr(MAIL_CFG.SENDER_NAME) + " <" + MAIL_CFG.FROM_ALIAS + ">",
+    "To: " + to,
+    "Subject: " + hdr(subject),
+    "MIME-Version: 1.0"
+  ];
+  if (MAIL_CFG.REPLY_TO) lines.push("Reply-To: " + MAIL_CFG.REPLY_TO);
+  if (r.unsub) lines.push("List-Unsubscribe: <" + r.unsub + ">");
+  lines.push('Content-Type: multipart/alternative; boundary="' + b + '"', "",
+    "--" + b, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body64(r.plain),
+    "--" + b, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body64(r.html),
+    "--" + b + "--", "");
+  var raw = Utilities.base64EncodeWebSafe(Utilities.newBlob(lines.join("\r\n")).getBytes());
+  Gmail.Users.Messages.send({ raw: raw }, "me");
 }
 
 // "📦" -> "&#128230;" for every character outside the basic plane.
