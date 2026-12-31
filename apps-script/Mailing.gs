@@ -22,7 +22,7 @@ var MAIL_CFG = {
   FROM_ALIAS: "",                          // optional "send mail as" alias of this mailbox, e.g. "news@alpha-lg.com"
   FOOTER_LINES: [
     "אלפא לוגיסטיקה בע\"מ",
-    "לבירורים: yoav@alpha-lg.com"
+    "לבירורים: hello@alpha-lg.com"
   ],
   BRAND_COLOR: "#1e3a8a",
   WEBAPP_URL: "https://script.google.com/macros/s/AKfycbxAm88pe-7sN81UQYSfdCdQ5gKJdaSyf0IbOnuXHjCBTP8Z-e-w108KVeiQ0jWRZflPnQ/exec",
