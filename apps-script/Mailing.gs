@@ -18,7 +18,7 @@
 
 var MAIL_CFG = {
   SENDER_NAME: "Alpha Logistics | אלפא לוגיסטיקה",
-  REPLY_TO: "yoav@alpha-lg.com",          // replies from customers go here
+  REPLY_TO: "hello@alpha-lg.com",          // replies from customers go here
   FROM_ALIAS: "",                          // optional "send mail as" alias of this mailbox, e.g. "news@alpha-lg.com"
   FOOTER_LINES: [
     "אלפא לוגיסטיקה בע\"מ",
